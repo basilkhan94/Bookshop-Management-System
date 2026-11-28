@@ -1,0 +1,11 @@
+# build output
+bin/
+.test-tmp/
+node_modules/
+
+# data files written by the program at run time
+books.dat
+saves.dat
+
+*.exe
+*.o

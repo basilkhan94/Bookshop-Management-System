@@ -1,0 +1,17 @@
+* text=auto
+
+# Web and C sources stay LF.
+*.html    text eol=lf
+*.css     text eol=lf
+*.js      text eol=lf
+*.mjs     text eol=lf
+*.c       text eol=lf
+*.h       text eol=lf
+*.md      text eol=lf
+Makefile  text eol=lf
+
+# Windows scripts are friendlier with CRLF.
+*.ps1     text eol=crlf
+
+# Binary program data.
+*.dat     binary

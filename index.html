@@ -1,0 +1,1408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bookshop Management System &mdash; run the C program in your browser</title>
+<meta name="description" content="A menu-driven bookshop inventory, billing and sales application written in C99, with an interactive browser version you can run.">
+<style>
+:root {
+  --bg: #0c1016;
+  --bg-2: #11161e;
+  --panel: #161c26;
+  --panel-2: #1b2230;
+  --border: #2b3542;
+  --text: #e6edf3;
+  --muted: #8b98a9;
+  --accent: #58a6ff;
+  --green: #3fb950;
+  --amber: #e3b341;
+  --red: #ff7b72;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+code { font-family: var(--mono); }
+
+/* ------------------------------------------------------------------ hero */
+
+header.hero {
+  padding: 56px 24px 28px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  background:
+    radial-gradient(900px 320px at 50% -20%, rgba(88, 166, 255, 0.16), transparent 70%),
+    var(--bg);
+}
+
+.hero .eyebrow {
+  color: var(--accent);
+  font-size: 12.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.hero h1 {
+  margin: 0 0 12px;
+  font-size: clamp(30px, 5vw, 48px);
+  letter-spacing: -0.02em;
+}
+
+.hero p.lede {
+  margin: 0 auto;
+  max-width: 760px;
+  color: var(--muted);
+  font-size: 16.5px;
+}
+
+.hero .meta {
+  margin-top: 18px;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.pill {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* --------------------------------------------------------------- toolbar */
+
+.tabs {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  padding: 12px 24px;
+  background: rgba(12, 16, 22, 0.9);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+
+.tabs button {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--muted);
+  border-radius: 8px;
+  padding: 8px 20px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.tabs button:hover { color: var(--text); }
+.tabs button.active {
+  color: var(--accent);
+  border-color: rgba(88, 166, 255, 0.5);
+  background: rgba(88, 166, 255, 0.12);
+}
+
+main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 24px 80px;
+}
+
+/* ------------------------------------------------------------------- app */
+
+.app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 18px;
+  align-items: start;
+}
+
+.terminal {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0a0e13;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  min-height: 520px;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.bar .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.dot.r { background: #ff5f57; }
+.dot.y { background: #febc2e; }
+.dot.g { background: #28c840; }
+.bar .title {
+  margin-left: 10px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+
+.screen {
+  flex: 1;
+  margin: 0;
+  padding: 16px 18px;
+  overflow: auto;
+  max-height: 460px;
+  min-height: 400px;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.55;
+  color: #c9d1d9;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.screen .ok { color: var(--green); }
+.screen .warn { color: var(--amber); }
+.screen .err { color: var(--red); }
+.screen .user { color: var(--accent); }
+
+.inputline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.inputline .caret { color: var(--green); font-family: var(--mono); font-size: 15px; }
+
+.inputline input {
+  flex: 1;
+  background: #0a0e13;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13.5px;
+  padding: 9px 12px;
+  outline: none;
+}
+
+.inputline input:focus { border-color: var(--accent); }
+.inputline input:disabled { opacity: 0.5; }
+
+.inputline button {
+  border: 1px solid rgba(63, 185, 80, 0.4);
+  background: rgba(63, 185, 80, 0.14);
+  color: var(--green);
+  border-radius: 8px;
+  padding: 9px 18px;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.inputline button:disabled { opacity: 0.4; cursor: default; }
+
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 14px;
+  background: var(--panel);
+}
+
+.quick:not(:empty) { padding: 12px 14px; border-top: 1px solid var(--border); }
+
+.quick button {
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.quick button:hover { border-color: var(--accent); color: var(--accent); }
+.quick .label { color: var(--muted); font-size: 12.5px; align-self: center; margin-right: 2px; }
+
+/* ---------------------------------------------------------------- aside */
+
+.panel {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel);
+  padding: 18px;
+}
+
+.stat { margin-bottom: 16px; }
+.stat b { display: block; font-size: 24px; letter-spacing: -0.01em; }
+.stat span {
+  color: var(--muted);
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.panel .ghost {
+  width: 100%;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  margin-top: 4px;
+}
+
+.panel .ghost:hover { color: var(--red); border-color: rgba(255, 123, 114, 0.5); }
+
+.panel .hint {
+  color: var(--muted);
+  font-size: 12.5px;
+  margin: 16px 0 0;
+  line-height: 1.55;
+}
+
+.panel .hint code {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 1px 5px;
+  font-size: 11.5px;
+  color: var(--text);
+}
+
+/* --------------------------------------------------------------- source */
+
+.source {
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #0a0e13;
+  padding: 18px;
+  overflow: auto;
+  max-height: 78vh;
+}
+
+.source code {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #c9d1d9;
+  white-space: pre;
+}
+
+.tok-k { color: #ff7b72; }
+.tok-s { color: #a5d6ff; }
+.tok-c { color: #8b98a9; font-style: italic; }
+.tok-p { color: #ffa657; }
+.tok-n { color: #79c0ff; }
+
+/* --------------------------------------------------------------- footer */
+
+footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  padding: 26px 24px 48px;
+  border-top: 1px solid var(--border);
+}
+
+[hidden] { display: none !important; }
+
+@media (max-width: 880px) {
+  .app { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="eyebrow">CS-115 Computer Programming &middot; Complex Engineering Problem</div>
+  <h1>Bookshop Management System</h1>
+  <p class="lede">
+    A menu-driven inventory, billing and sales-reporting application written in
+    <strong>C</strong>. Choose <strong>Run</strong> to use it right here in the browser,
+    or <strong>Source</strong> to read the C code.
+  </p>
+  <div class="meta">
+    <span class="pill">C99 &middot; single file</span>
+    <span class="pill">struct &amp; arrays</span>
+    <span class="pill">binary file storage</span>
+    <span class="pill">9 menu options</span>
+  </div>
+</header>
+
+<div class="tabs">
+  <button type="button" data-view="run" class="active">Run</button>
+  <button type="button" data-view="source">Source</button>
+</div>
+
+<main>
+  <section id="view-run">
+    <div class="app">
+      <div class="terminal">
+        <div class="bar">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="title">bookshop &mdash; console</span>
+        </div>
+        <pre id="screen" class="screen" aria-live="polite"></pre>
+        <form id="inputline" class="inputline" autocomplete="off">
+          <span class="caret">&gt;</span>
+          <input id="cmd" type="text" spellcheck="false" autocomplete="off"
+                 placeholder="type here and press Enter" aria-label="Program input">
+          <button type="submit">Send</button>
+        </form>
+        <div id="quick" class="quick"></div>
+      </div>
+
+      <aside class="panel">
+        <div class="stat"><b id="stat-books">0</b><span>books in stock</span></div>
+        <div class="stat"><b id="stat-sales">Rs. 0.00</b><span>cumulative sales</span></div>
+        <button id="reset-data" type="button" class="ghost">Clear saved data</button>
+        <p class="hint">
+          This page runs the same menu logic as <code>src/bookshop.c</code>, in the
+          browser. Your data stays in this browser, like the <code>books.dat</code>
+          and <code>saves.dat</code> files the C program writes to disk.
+        </p>
+      </aside>
+    </div>
+  </section>
+
+  <section id="view-source" hidden>
+    <pre class="source"><code class="c"><span class="tok-c">/*
+ * bookshop.c
+ * ---------------------------------------------------------------------------
+ * Bookshop Management System
+ *
+ * A menu-driven console application that keeps a bookshop inventory, makes
+ * sales with stock validation and billing, and reports the cumulative value
+ * of all sales.  Records are stored in a binary file so the data survives
+ * between runs.
+ *
+ * CS-115 Computer Programming - Complex Engineering Problem (CEP)
+ * Department of Computer &amp; Information Systems Engineering
+ *
+ * Build:   gcc -std=c99 -Wall -Wextra -O2 bookshop.c -o bookshop
+ * Run:     ./bookshop
+ *
+ * Data files created in the working directory:
+ *   books.dat   the inventory (array of struct Book, binary)
+ *   saves.dat   the accumulated sales total (one float, binary)
+ * ---------------------------------------------------------------------------
+ */</span>
+
+<span class="tok-p">#include &lt;stdio.h&gt;</span>
+<span class="tok-p">#include &lt;stdlib.h&gt;</span>
+<span class="tok-p">#include &lt;string.h&gt;</span>
+
+<span class="tok-p">#define MAX_BOOKS 50   /* maximum number of records in the inventory      */</span>
+<span class="tok-p">#define MAX_STR   100  /* size of the Title / Author / genre text fields  */</span>
+
+<span class="tok-p">#define BOOKS_FILE "books.dat"</span>
+<span class="tok-p">#define SALES_FILE "saves.dat"</span>
+
+<span class="tok-c">/* ------------------------------------------------------------------------- */</span>
+<span class="tok-c">/* Data model                                                                */</span>
+<span class="tok-c">/* ------------------------------------------------------------------------- */</span>
+
+<span class="tok-k">struct</span> Book {
+    <span class="tok-k">int</span>   Book_id;          <span class="tok-c">/* unique book identification number          */</span>
+    <span class="tok-k">char</span>  Title[MAX_STR];   <span class="tok-c">/* title of the book                          */</span>
+    <span class="tok-k">char</span>  Author[MAX_STR];  <span class="tok-c">/* name of the author                         */</span>
+    <span class="tok-k">char</span>  genre[MAX_STR];   <span class="tok-c">/* genre or category of the book              */</span>
+    <span class="tok-k">float</span> Price;            <span class="tok-c">/* price of one copy in rupees                */</span>
+    <span class="tok-k">int</span>   Quantity;         <span class="tok-c">/* number of copies currently in stock        */</span>
+};
+
+<span class="tok-c">/* The inventory and the running sales total are global because they are
+ * shared by several functions and must survive between menu selections. */</span>
+<span class="tok-k">static</span> <span class="tok-k">struct</span> Book books[MAX_BOOKS];
+<span class="tok-k">static</span> <span class="tok-k">int</span>         bookcounter = <span class="tok-n">0</span>;
+<span class="tok-k">static</span> <span class="tok-k">float</span>       totalSales  = <span class="tok-n">0</span>.0f;
+
+<span class="tok-c">/* ------------------------------------------------------------------------- */</span>
+<span class="tok-c">/* Input helpers                                                             */</span>
+<span class="tok-c">/* ------------------------------------------------------------------------- */</span>
+
+<span class="tok-c">/* Discard everything left on the current input line, up to the newline. */</span>
+<span class="tok-k">static</span> <span class="tok-k">void</span> clear_input(<span class="tok-k">void</span>) {
+    <span class="tok-k">int</span> c;
+    <span class="tok-k">while</span> ((c = <span class="tok-k">getchar</span>()) != <span class="tok-s">'\n'</span> &amp;&amp; c != EOF) {
+        <span class="tok-c">/* discard */</span>
+    }
+}
+
+<span class="tok-c">/* Read a whole line of text (spaces allowed), at most 99 characters. */</span>
+<span class="tok-k">static</span> <span class="tok-k">void</span> read_line(<span class="tok-k">char</span> *buf) {
+    <span class="tok-k">if</span> (<span class="tok-k">scanf</span>(<span class="tok-s">" %99[^\n]"</span>, buf) != <span class="tok-n">1</span>) {
+        buf[<span class="tok-n">0</span>] = <span class="tok-s">'\0'</span>;
+        clear_input();
+    }
+}
+
+<span class="tok-c">/* Ask again until a strictly positive float is entered. */</span>
+<span class="tok-k">static</span> <span class="tok-k">float</span> read_positive_float(<span class="tok-k">const</span> <span class="tok-k">char</span> *prompt) {
+    <span class="tok-k">float</span> value;
+    <span class="tok-k">for</span> (;;) {
+        <span class="tok-k">printf</span>(<span class="tok-s">"%s"</span>, prompt);
+        <span class="tok-k">if</span> (<span class="tok-k">scanf</span>(<span class="tok-s">"%f"</span>, &amp;value) == <span class="tok-n">1</span> &amp;&amp; value &gt; <span class="tok-n">0</span>.0f) {
+            <span class="tok-k">return</span> value;
+        }
+        clear_input();
+        <span class="tok-k">printf</span>(<span class="tok-s">"Invalid value. Enter a positive number.\n"</span>);
+    }
+}
+
+<span class="tok-c">/* Ask again until a strictly positive integer is entered. */</span>
+<span class="tok-k">static</span> <span class="tok-k">int</span> read_positive_int(<span class="tok-k">const</span> <span class="tok-k">char</span> *prompt) {
+    <span class="tok-k">int</span> value;
+    <span class="tok-k">for</span> (;;) {
+        <span class="tok-k">printf</span>(<span class="tok-s">"%s"</span>, prompt);
+        <span class="tok-k">if</span> (<span class="tok-k">scanf</span>(<span class="tok-s">"%d"</span>, &amp;value) == <span class="tok-n">1</span> &amp;&amp; value &gt; <span class="tok-n">0</span>) {
+            <span class="tok-k">return</span> value;
+        }
+        clear_input();
+        <span class="tok-k">printf</span>(<span class="tok-s">"Invalid value. Enter a positive whole number.\n"</span>);
+    }
+}
+
+<span class="tok-c">/* ------------------------------------------------------------------------- */</span>
+<span class="tok-c">/* Persistent storage                                                        */</span>
+<span class="tok-c">/* ------------------------------------------------------------------------- */</span>
+
+<span class="tok-c">/* Create the data files if they do not exist, without disturbing content. */</span>
+<span class="tok-k">static</span> <span class="tok-k">void</span> Initializefile(<span class="tok-k">void</span>) {
+    <span class="tok-k">FILE</span> *fp;
+    <span class="tok-k">long</span>  size;
+
+    fp = <span class="tok-k">fopen</span>(BOOKS_FILE, <span class="tok-s">"ab"</span>);   <span class="tok-c">/* inventory: create empty if missing */</span>
+    <span class="tok-k">if</span> (fp != <span class="tok-k">NULL</span>) {
+        <span class="tok-k">fclose</span>(fp);
+    }
+
+    fp = <span class="tok-k">fopen</span>(SALES_FILE, <span class="tok-s">"ab"</span>);   <span class="tok-c">/* sales total: create if missing      */</span>
+    <span class="tok-k">if</span> (fp == <span class="tok-k">NULL</span>) {
+        <span class="tok-k">return</span>;
+    }
+    fseek(fp, <span class="tok-n">0</span>, SEEK_END);
+    size = ftell(fp);
+    <span class="tok-k">fclose</span>(fp);
+
+    <span class="tok-k">if</span> (size &lt; (<span class="tok-k">long</span>)<span class="tok-k">sizeof</span>(<span class="tok-k">float</span>)) {   <span class="tok-c">/* give it one float = 0.00 */</span>
+        <span class="tok-k">float</span> zero = <span class="tok-n">0</span>.0f;
+        fp = <span class="tok-k">fopen</span>(SALES_FILE, <span class="tok-s">"wb"</span>);
+        <span class="tok-k">if</span> (fp != <span class="tok-k">NULL</span>) {
+            <span class="tok-k">fwrite</span>(&amp;zero, <span class="tok-k">sizeof</span> zero, <span class="tok-n">1</span>, fp);
+            <span class="tok-k">fclose</span>(fp);
+        }
+    }
+}
+
+<span class="tok-c">/* Load every saved book record from books.dat into the array. */</span>
+<span class="tok-k">static</span> <span class="tok-k">void</span> Loadfile(<span class="tok-k">void</span>) {
+    <span class="tok-k">FILE</span> *fp;
+    <span class="tok-k">struct</span> Book temp;
+
+    bookcounter = <span class="tok-n">0</span>;
+    fp = <span class="tok-k">fopen</span>(BOOKS_FILE, <span class="tok-s">"rb"</span>);
+    <span class="tok-k">if</span> (fp == <span class="tok-k">NULL</span>) {
+        <span class="tok-k">return</span>;
+    }
+    <span class="tok-k">while</span> (bookcounter &lt; MAX_BOOKS &amp;&amp; <span class="tok-k">fread</span>(&amp;temp, <span class="tok-k">sizeof</span> temp, <span class="tok-n">1</span>, fp) == <span class="tok-n">1</span>) {
+        books[bookcounter] = temp;
+        bookcounter++;
+    }
+    <span class="tok-k">fclose</span>(fp);
+}
+
+<span class="tok-c">/* Rewrite books.dat with the current contents of the array. */</span>
+<span class="tok-k">static</span> <span class="tok-k">void</span> Savefile(<span class="tok-k">void</span>) {
+    <span class="tok-k">FILE</span> *fp = <span class="tok-k">fopen</span>(BOOKS_FILE, <span class="tok-s">"wb"</span>);
+    <span class="tok-k">if</span> (fp == <span class="tok-k">NULL</span>) {
+        <span class="tok-k">printf</span>(<span class="tok-s">"Error: could not save the inventory.\n"</span>);
+        <span class="tok-k">return</span>;
+    }
+    <span class="tok-k">if</span> (bookcounter &gt; <span class="tok-n">0</span>) {
+        <span class="tok-k">fwrite</span>(books, <span class="tok-k">sizeof</span>(<span class="tok-k">struct</span> Book), (<span class="tok-k">size_t</span>)bookcounter, fp);
+    }
+    <span class="tok-k">fclose</span>(fp);
+}
+
+<span class="tok-c">/* Read the accumulated sales total from saves.dat. */</span>
+<span class="tok-k">static</span> <span class="tok-k">void</span> loadSales(<span class="tok-k">void</span>) {
+    <span class="tok-k">FILE</span> *fp = <span class="tok-k">fopen</span>(SALES_FILE, <span class="tok-s">"rb"</span>);
+    totalSales = <span class="tok-n">0</span>.0f;
+    <span class="tok-k">if</span> (fp == <span class="tok-k">NULL</span>) {
+        <span class="tok-k">return</span>;
+    }
+    <span class="tok-k">if</span> (<span class="tok-k">fread</span>(&amp;totalSales, <span class="tok-k">sizeof</span> totalSales, <span class="tok-n">1</span>, fp) != <span class="tok-n">1</span>) {
+        totalSales = <span class="tok-n">0</span>.0f;
+    }
+    <span class="tok-k">fclose</span>(fp);
+}
+
+<span class="tok-c">/* Write the accumulated sales total to saves.dat. */</span>
+<span class="tok-k">static</span> <span class="tok-k">void</span> saveSales(<span class="tok-k">void</span>) {
+    <span class="tok-k">FILE</span> *fp = <span class="tok-k">fopen</span>(SALES_FILE, <span class="tok-s">"wb"</span>);
+    <span class="tok-k">if</span> (fp == <span class="tok-k">NULL</span>) {
+        <span class="tok-k">printf</span>(<span class="tok-s">"Error: could not save the sales total.\n"</span>);
+        <span class="tok-k">return</span>;
+    }
+    <span class="tok-k">fwrite</span>(&amp;totalSales, <span class="tok-k">sizeof</span> totalSales, <span class="tok-n">1</span>, fp);
+    <span class="tok-k">fclose</span>(fp);
+}
+
+<span class="tok-c">/* ------------------------------------------------------------------------- */</span>
+<span class="tok-c">/* Record helpers                                                           */</span>
+<span class="tok-c">/* ------------------------------------------------------------------------- */</span>
+
+<span class="tok-c">/* Return the index of the book with the given ID, or -1 if not present. */</span>
+<span class="tok-k">static</span> <span class="tok-k">int</span> find_book(<span class="tok-k">int</span> id) {
+    <span class="tok-k">int</span> i;
+    <span class="tok-k">for</span> (i = <span class="tok-n">0</span>; i &lt; bookcounter; i++) {
+        <span class="tok-k">if</span> (books[i].Book_id == id) {
+            <span class="tok-k">return</span> i;
+        }
+    }
+    <span class="tok-k">return</span> -<span class="tok-n">1</span>;
+}
+
+<span class="tok-c">/* Print one record in a compact single line. */</span>
+<span class="tok-k">static</span> <span class="tok-k">void</span> print_book(<span class="tok-k">const</span> <span class="tok-k">struct</span> Book *b) {
+    <span class="tok-k">printf</span>(<span class="tok-s">"  ID: %-5d  %-28s  by %-22s  [%s]\n"</span>,
+           b-&gt;Book_id, b-&gt;Title, b-&gt;Author, b-&gt;genre);
+    <span class="tok-k">printf</span>(<span class="tok-s">"            Price: Rs. %-9.2f  Quantity: %d\n"</span>, b-&gt;Price, b-&gt;Quantity);
+}
+
+<span class="tok-c">/* ------------------------------------------------------------------------- */</span>
+<span class="tok-c">/* Menu operations                                                          */</span>
+<span class="tok-c">/* ------------------------------------------------------------------------- */</span>
+
+<span class="tok-c">/* 1. Read and validate a new book record and append it to the inventory. */</span>
+<span class="tok-k">static</span> <span class="tok-k">void</span> Add_book(<span class="tok-k">void</span>) {
+    <span class="tok-k">char</span> again = <span class="tok-s">'n'</span>;
+
+    <span class="tok-k">do</span> {
+        <span class="tok-k">int</span> id;
+        <span class="tok-k">if</span> (bookcounter &gt;= MAX_BOOKS) {
+            <span class="tok-k">printf</span>(<span class="tok-s">"Inventory is full. Cannot add more books.\n"</span>);
+            <span class="tok-k">return</span>;
+        }
+
+        <span class="tok-k">printf</span>(<span class="tok-s">"Enter Book ID: "</span>);
+        <span class="tok-k">while</span> (<span class="tok-k">scanf</span>(<span class="tok-s">"%d"</span>, &amp;id) != <span class="tok-n">1</span>) {
+            clear_input();
+            <span class="tok-k">printf</span>(<span class="tok-s">"Invalid input. Please enter a numeric ID: "</span>);
+        }
+
+        <span class="tok-k">if</span> (find_book(id) != -<span class="tok-n">1</span>) {
+            <span class="tok-k">printf</span>(<span class="tok-s">"A book with ID %d already exists.\n"</span>, id);
+        } <span class="tok-k">else</span> {
+            <span class="tok-k">struct</span> Book b;
+            b.Book_id = id;
+            <span class="tok-k">printf</span>(<span class="tok-s">"Enter Title: "</span>);
+            read_line(b.Title);
+            <span class="tok-k">printf</span>(<span class="tok-s">"Enter Author: "</span>);
+            read_line(b.Author);
+            <span class="tok-k">printf</span>(<span class="tok-s">"Enter Genre: "</span>);
+            read_line(b.genre);
+            b.Price    = read_positive_float(<span class="tok-s">"Enter Price: "</span>);
+            b.Quantity = read_positive_int(<span class="tok-s">"Enter Quantity: "</span>);
+
+            books[bookcounter] = b;
+            bookcounter++;
+            Savefile();
+            <span class="tok-k">printf</span>(<span class="tok-s">"New entry made successfully.\n"</span>);
+        }
+
+        <span class="tok-k">printf</span>(<span class="tok-s">"Do you want to add another book? (y/n): "</span>);
+        <span class="tok-k">if</span> (<span class="tok-k">scanf</span>(<span class="tok-s">" %c"</span>, &amp;again) != <span class="tok-n">1</span>) {
+            again = <span class="tok-s">'n'</span>;
+        }
+        clear_input();
+    } <span class="tok-k">while</span> (again == <span class="tok-s">'y'</span> || again == <span class="tok-s">'Y'</span>);
+}
+
+<span class="tok-c">/* 2. Find a book by ID, remove it and close the gap in the array. */</span>
+<span class="tok-k">static</span> <span class="tok-k">void</span> Delete_book(<span class="tok-k">void</span>) {
+    <span class="tok-k">char</span> again = <span class="tok-s">'n'</span>;
+
+    <span class="tok-k">do</span> {
+        <span class="tok-k">int</span> id, i, j;
+        <span class="tok-k">printf</span>(<span class="tok-s">"Enter the Book ID to delete: "</span>);
+        <span class="tok-k">while</span> (<span class="tok-k">scanf</span>(<span class="tok-s">"%d"</span>, &amp;id) != <span class="tok-n">1</span>) {
+            clear_input();
+            <span class="tok-k">printf</span>(<span class="tok-s">"Invalid input. Please enter a numeric ID: "</span>);
+        }
+
+        i = find_book(id);
+        <span class="tok-k">if</span> (i == -<span class="tok-n">1</span>) {
+            <span class="tok-k">printf</span>(<span class="tok-s">"Book does not exist.\n"</span>);
+        } <span class="tok-k">else</span> {
+            <span class="tok-k">for</span> (j = i; j &lt; bookcounter - <span class="tok-n">1</span>; j++) {
+                books[j] = books[j + <span class="tok-n">1</span>];
+            }
+            bookcounter--;
+            Savefile();
+            <span class="tok-k">printf</span>(<span class="tok-s">"Book deleted successfully.\n"</span>);
+        }
+
+        <span class="tok-k">printf</span>(<span class="tok-s">"Do you want to delete another book? (y/n): "</span>);
+        <span class="tok-k">if</span> (<span class="tok-k">scanf</span>(<span class="tok-s">" %c"</span>, &amp;again) != <span class="tok-n">1</span>) {
+            again = <span class="tok-s">'n'</span>;
+        }
+        clear_input();
+    } <span class="tok-k">while</span> (again == <span class="tok-s">'y'</span> || again == <span class="tok-s">'Y'</span>);
+}
+
+<span class="tok-c">/* 3. Display every book currently stored in the inventory. */</span>
+<span class="tok-k">static</span> <span class="tok-k">void</span> Catalog(<span class="tok-k">void</span>) {
+    <span class="tok-k">int</span> i;
+    <span class="tok-k">if</span> (bookcounter == <span class="tok-n">0</span>) {
+        <span class="tok-k">printf</span>(<span class="tok-s">"The catalogue is empty.\n"</span>);
+        <span class="tok-k">return</span>;
+    }
+    <span class="tok-k">printf</span>(<span class="tok-s">"\n--- Catalogue (%d book(s)) ---\n"</span>, bookcounter);
+    <span class="tok-k">for</span> (i = <span class="tok-n">0</span>; i &lt; bookcounter; i++) {
+        print_book(&amp;books[i]);
+    }
+    <span class="tok-k">printf</span>(<span class="tok-s">"-------------------------------\n"</span>);
+}
+
+<span class="tok-c">/* 4. Find a book by ID and display its complete record. */</span>
+<span class="tok-k">static</span> <span class="tok-k">void</span> Search(<span class="tok-k">void</span>) {
+    <span class="tok-k">int</span> id, i;
+    <span class="tok-k">printf</span>(<span class="tok-s">"Enter the Book ID to search: "</span>);
+    <span class="tok-k">while</span> (<span class="tok-k">scanf</span>(<span class="tok-s">"%d"</span>, &amp;id) != <span class="tok-n">1</span>) {
+        clear_input();
+        <span class="tok-k">printf</span>(<span class="tok-s">"Invalid input. Please enter a numeric ID: "</span>);
+    }
+
+    i = find_book(id);
+    <span class="tok-k">if</span> (i == -<span class="tok-n">1</span>) {
+        <span class="tok-k">printf</span>(<span class="tok-s">"Book does not exist.\n"</span>);
+        <span class="tok-k">return</span>;
+    }
+    <span class="tok-k">printf</span>(<span class="tok-s">"Book found:\n"</span>);
+    print_book(&amp;books[i]);
+}
+
+<span class="tok-c">/* 5. Change the price or the quantity of an existing book. */</span>
+<span class="tok-k">static</span> <span class="tok-k">void</span> update(<span class="tok-k">void</span>) {
+    <span class="tok-k">int</span> id, i, choice;
+    <span class="tok-k">printf</span>(<span class="tok-s">"Enter the Book ID to update: "</span>);
+    <span class="tok-k">while</span> (<span class="tok-k">scanf</span>(<span class="tok-s">"%d"</span>, &amp;id) != <span class="tok-n">1</span>) {
+        clear_input();
+        <span class="tok-k">printf</span>(<span class="tok-s">"Invalid input. Please enter a numeric ID: "</span>);
+    }
+
+    i = find_book(id);
+    <span class="tok-k">if</span> (i == -<span class="tok-n">1</span>) {
+        <span class="tok-k">printf</span>(<span class="tok-s">"Book does not exist.\n"</span>);
+        <span class="tok-k">return</span>;
+    }
+
+    <span class="tok-k">printf</span>(<span class="tok-s">"What do you want to update?\n"</span>);
+    <span class="tok-k">printf</span>(<span class="tok-s">"  1. Price\n"</span>);
+    <span class="tok-k">printf</span>(<span class="tok-s">"  2. Quantity\n"</span>);
+    <span class="tok-k">printf</span>(<span class="tok-s">"Enter choice: "</span>);
+    <span class="tok-k">while</span> (<span class="tok-k">scanf</span>(<span class="tok-s">"%d"</span>, &amp;choice) != <span class="tok-n">1</span>) {
+        clear_input();
+        <span class="tok-k">printf</span>(<span class="tok-s">"Invalid input. Please enter 1 or 2: "</span>);
+    }
+
+    <span class="tok-k">if</span> (choice == <span class="tok-n">1</span>) {
+        books[i].Price = read_positive_float(<span class="tok-s">"Enter new Price: "</span>);
+    } <span class="tok-k">else</span> <span class="tok-k">if</span> (choice == <span class="tok-n">2</span>) {
+        books[i].Quantity = read_positive_int(<span class="tok-s">"Enter new Quantity: "</span>);
+    } <span class="tok-k">else</span> {
+        <span class="tok-k">printf</span>(<span class="tok-s">"Invalid choice.\n"</span>);
+        <span class="tok-k">return</span>;
+    }
+    Savefile();
+    <span class="tok-k">printf</span>(<span class="tok-s">"Book updated successfully.\n"</span>);
+}
+
+<span class="tok-c">/* 6. Validate a sale against stock, reduce stock and bill the customer. */</span>
+<span class="tok-k">static</span> <span class="tok-k">void</span> sell(<span class="tok-k">void</span>) {
+    <span class="tok-k">int</span> id, qty, i;
+    <span class="tok-k">float</span> total;
+
+    <span class="tok-k">printf</span>(<span class="tok-s">"Enter the Book ID to sell: "</span>);
+    <span class="tok-k">while</span> (<span class="tok-k">scanf</span>(<span class="tok-s">"%d"</span>, &amp;id) != <span class="tok-n">1</span>) {
+        clear_input();
+        <span class="tok-k">printf</span>(<span class="tok-s">"Invalid input. Please enter a numeric ID: "</span>);
+    }
+
+    i = find_book(id);
+    <span class="tok-k">if</span> (i == -<span class="tok-n">1</span>) {
+        <span class="tok-k">printf</span>(<span class="tok-s">"Book does not exist.\n"</span>);
+        <span class="tok-k">return</span>;
+    }
+
+    <span class="tok-k">printf</span>(<span class="tok-s">"Enter quantity to sell: "</span>);
+    <span class="tok-k">while</span> (<span class="tok-k">scanf</span>(<span class="tok-s">"%d"</span>, &amp;qty) != <span class="tok-n">1</span>) {
+        clear_input();
+        <span class="tok-k">printf</span>(<span class="tok-s">"Invalid input. Please enter a numeric quantity: "</span>);
+    }
+
+    <span class="tok-k">if</span> (qty &lt;= <span class="tok-n">0</span>) {
+        <span class="tok-k">printf</span>(<span class="tok-s">"Invalid quantity.\n"</span>);
+        <span class="tok-k">return</span>;
+    }
+    <span class="tok-k">if</span> (qty &gt; books[i].Quantity) {
+        <span class="tok-k">printf</span>(<span class="tok-s">"Not enough stock. Available: %d\n"</span>, books[i].Quantity);
+        <span class="tok-k">return</span>;
+    }
+
+    books[i].Quantity -= qty;
+    Savefile();
+
+    total = books[i].Price * (<span class="tok-k">float</span>)qty;
+    <span class="tok-k">printf</span>(<span class="tok-s">"Total price of this purchase: Rs. %.2f\n"</span>, total);
+    totalSales += total;
+    saveSales();
+}
+
+<span class="tok-c">/* 7. Display the accumulated value of all sales. */</span>
+<span class="tok-k">static</span> <span class="tok-k">void</span> cumulativeSales(<span class="tok-k">void</span>) {
+    <span class="tok-k">printf</span>(<span class="tok-s">"Cumulative sales so far: Rs. %.2f\n"</span>, totalSales);
+}
+
+<span class="tok-c">/* 8. Reset the accumulated sales total to zero after confirmation. */</span>
+<span class="tok-k">static</span> <span class="tok-k">void</span> resetSales(<span class="tok-k">void</span>) {
+    <span class="tok-k">char</span> confirm;
+    <span class="tok-k">printf</span>(<span class="tok-s">"Reset the cumulative sales total? (y/n): "</span>);
+    <span class="tok-k">if</span> (<span class="tok-k">scanf</span>(<span class="tok-s">" %c"</span>, &amp;confirm) != <span class="tok-n">1</span>) {
+        confirm = <span class="tok-s">'n'</span>;
+    }
+    clear_input();
+    <span class="tok-k">if</span> (confirm == <span class="tok-s">'y'</span> || confirm == <span class="tok-s">'Y'</span>) {
+        totalSales = <span class="tok-n">0</span>.0f;
+        saveSales();
+        <span class="tok-k">printf</span>(<span class="tok-s">"Cumulative sales reset to 0.00.\n"</span>);
+    } <span class="tok-k">else</span> {
+        <span class="tok-k">printf</span>(<span class="tok-s">"Reset cancelled.\n"</span>);
+    }
+}
+
+<span class="tok-c">/* ------------------------------------------------------------------------- */</span>
+<span class="tok-c">/* Main menu                                                                 */</span>
+<span class="tok-c">/* ------------------------------------------------------------------------- */</span>
+
+<span class="tok-k">static</span> <span class="tok-k">void</span> show_menu(<span class="tok-k">void</span>) {
+    <span class="tok-k">printf</span>(<span class="tok-s">"\n===== BOOKSHOP MANAGEMENT SYSTEM =====\n"</span>);
+    <span class="tok-k">printf</span>(<span class="tok-s">"  1. Add Book\n"</span>);
+    <span class="tok-k">printf</span>(<span class="tok-s">"  2. Delete Book\n"</span>);
+    <span class="tok-k">printf</span>(<span class="tok-s">"  3. Display Catalogue\n"</span>);
+    <span class="tok-k">printf</span>(<span class="tok-s">"  4. Search Book\n"</span>);
+    <span class="tok-k">printf</span>(<span class="tok-s">"  5. Update Book\n"</span>);
+    <span class="tok-k">printf</span>(<span class="tok-s">"  6. Sell Book\n"</span>);
+    <span class="tok-k">printf</span>(<span class="tok-s">"  7. Cumulative Sales\n"</span>);
+    <span class="tok-k">printf</span>(<span class="tok-s">"  8. Reset Sales\n"</span>);
+    <span class="tok-k">printf</span>(<span class="tok-s">"  9. Exit\n"</span>);
+    <span class="tok-k">printf</span>(<span class="tok-s">"======================================\n"</span>);
+}
+
+<span class="tok-k">int</span> main(<span class="tok-k">void</span>) {
+    <span class="tok-k">int</span> option = <span class="tok-n">0</span>;
+
+    Initializefile();
+    Loadfile();
+    loadSales();
+
+    <span class="tok-k">do</span> {
+        show_menu();
+        <span class="tok-k">printf</span>(<span class="tok-s">"Enter your choice: "</span>);
+        <span class="tok-k">if</span> (<span class="tok-k">scanf</span>(<span class="tok-s">"%d"</span>, &amp;option) != <span class="tok-n">1</span>) {
+            <span class="tok-k">printf</span>(<span class="tok-s">"Invalid input. Please enter a number.\n"</span>);
+            clear_input();
+            option = <span class="tok-n">0</span>;
+            <span class="tok-k">continue</span>;
+        }
+
+        <span class="tok-k">switch</span> (option) {
+            <span class="tok-k">case</span> <span class="tok-n">1</span>: Add_book();          <span class="tok-k">break</span>;
+            <span class="tok-k">case</span> <span class="tok-n">2</span>: Delete_book();       <span class="tok-k">break</span>;
+            <span class="tok-k">case</span> <span class="tok-n">3</span>: Catalog();           <span class="tok-k">break</span>;
+            <span class="tok-k">case</span> <span class="tok-n">4</span>: Search();            <span class="tok-k">break</span>;
+            <span class="tok-k">case</span> <span class="tok-n">5</span>: update();            <span class="tok-k">break</span>;
+            <span class="tok-k">case</span> <span class="tok-n">6</span>: sell();              <span class="tok-k">break</span>;
+            <span class="tok-k">case</span> <span class="tok-n">7</span>: cumulativeSales();   <span class="tok-k">break</span>;
+            <span class="tok-k">case</span> <span class="tok-n">8</span>: resetSales();        <span class="tok-k">break</span>;
+            <span class="tok-k">case</span> <span class="tok-n">9</span>: <span class="tok-k">printf</span>(<span class="tok-s">"Exiting. Goodbye!\n"</span>); <span class="tok-k">break</span>;
+            <span class="tok-k">default</span>: <span class="tok-k">printf</span>(<span class="tok-s">"Invalid option. Please choose 1-9.\n"</span>);
+        }
+    } <span class="tok-k">while</span> (option != <span class="tok-n">9</span>);
+
+    <span class="tok-k">return</span> <span class="tok-n">0</span>;
+}</code></pre>
+  </section>
+</main>
+
+<footer>
+  MIT licensed &middot; <a href="src/bookshop.c">src/bookshop.c</a> &middot;
+  <a href="https://github.com/basilkhan94/Bookshop-Management-System">view on GitHub</a>
+</footer>
+
+<script>
+/*
+ * app.js - browser port of src/bookshop.c
+ *
+ * The C program is a sequence of prompts read from standard input.  Here that
+ * same sequence is written once as a generator: every time the C code would
+ * call scanf()/getchar(), the generator yields a request describing the value
+ * it needs.  The driver prints the prompt, waits for the user to type a line,
+ * and resumes the generator with the parsed value.  The result is the same
+ * menu-driven behaviour as the console program, running in the page.
+ *
+ * "books.dat" and "saves.dat" are replaced by localStorage, so the inventory
+ * survives a reload the same way the binary files survive a restart.
+ */
+(function () {
+  "use strict";
+
+  var MAX_BOOKS = 50;
+  var STORE_KEY = "bookshop.v1";
+
+  var state = { books: [], bookcounter: 0, totalSales: 0 };
+
+  /* ------------------------------------------------------------- DOM */
+
+  var screenEl = document.getElementById("screen");
+  var form = document.getElementById("inputline");
+  var input = document.getElementById("cmd");
+  var sendBtn = form.querySelector("button");
+  var quickEl = document.getElementById("quick");
+  var statBooks = document.getElementById("stat-books");
+  var statSales = document.getElementById("stat-sales");
+  var resetBtn = document.getElementById("reset-data");
+
+  function write(text) {
+    screenEl.appendChild(document.createTextNode(text));
+    screenEl.scrollTop = screenEl.scrollHeight;
+  }
+
+  /* ---------------------------------------------------- persistence */
+
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        var s = JSON.parse(raw);
+        if (s && Object.prototype.toString.call(s.books) === "[object Array]") {
+          state.books = s.books.map(function (b) {
+            return {
+              Book_id: b.Book_id | 0,
+              Title: String(b.Title || ""),
+              Author: String(b.Author || ""),
+              genre: String(b.genre || ""),
+              Price: Number(b.Price) || 0,
+              Quantity: b.Quantity | 0
+            };
+          });
+          state.bookcounter = state.books.length;
+          state.totalSales = Number(s.totalSales) || 0;
+        }
+      }
+    } catch (e) {
+      /* corrupted or unavailable storage: start empty */
+    }
+    updateStats();
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(
+        STORE_KEY,
+        JSON.stringify({ books: state.books, totalSales: state.totalSales })
+      );
+    } catch (e) {
+      /* storage full or unavailable: keep running in memory */
+    }
+    updateStats();
+  }
+
+  function updateStats() {
+    statBooks.textContent = String(state.books.length);
+    statSales.textContent = "Rs. " + state.totalSales.toFixed(2);
+  }
+
+  /* ------------------------------------------------ record helpers */
+
+  function findBook(id) {
+    for (var i = 0; i < state.bookcounter; i++) {
+      if (state.books[i].Book_id === id) return i;
+    }
+    return -1;
+  }
+
+  function padEnd(s, n) {
+    s = String(s);
+    while (s.length < n) s += " ";
+    return s;
+  }
+
+  function printBook(b) {
+    write(
+      "  ID: " + padEnd(b.Book_id, 5) +
+      "  " + padEnd(b.Title, 28) +
+      "  by " + padEnd(b.Author, 22) +
+      "  [" + b.genre + "]\n"
+    );
+    write(
+      "            Price: Rs. " + padEnd(b.Price.toFixed(2), 9) +
+      "  Quantity: " + b.Quantity + "\n"
+    );
+  }
+
+  /* --------------------------------------------------- input parsing */
+
+  function parseIntLike(s) {
+    var m = /^\s*([+-]?\d+)/.exec(s);
+    return m ? parseInt(m[1], 10) : NaN;
+  }
+
+  function parseFloatLike(s) {
+    var m = /^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/.exec(s);
+    return m ? parseFloat(m[1]) : NaN;
+  }
+
+  function parseChar(s) {
+    var t = s.replace(/^\s+/, "");
+    return t.length ? t.charAt(0) : "";
+  }
+
+  /* --------------------------------------------- the program itself */
+
+  function menuText() {
+    return (
+      "\n===== BOOKSHOP MANAGEMENT SYSTEM =====\n" +
+      "  1. Add Book\n" +
+      "  2. Delete Book\n" +
+      "  3. Display Catalogue\n" +
+      "  4. Search Book\n" +
+      "  5. Update Book\n" +
+      "  6. Sell Book\n" +
+      "  7. Cumulative Sales\n" +
+      "  8. Reset Sales\n" +
+      "  9. Exit\n" +
+      "======================================\n"
+    );
+  }
+
+  function askPositiveFloat(prompt) {
+    return (function* () {
+      for (;;) {
+        var v = yield { type: "float", prompt: prompt };
+        if (!isNaN(v) && v > 0) return v;
+        prompt = "Invalid value. Enter a positive number.\n" + prompt;
+      }
+    })();
+  }
+
+  function askPositiveInt(prompt) {
+    return (function* () {
+      for (;;) {
+        var v = yield { type: "int", prompt: prompt };
+        if (!isNaN(v) && v > 0) return v;
+        prompt = "Invalid value. Enter a positive whole number.\n" + prompt;
+      }
+    })();
+  }
+
+  function* addBook() {
+    var again = "n";
+    do {
+      if (state.bookcounter >= MAX_BOOKS) {
+        write("Inventory is full. Cannot add more books.\n");
+        return;
+      }
+      var id = yield { type: "int", prompt: "Enter Book ID: " };
+      while (isNaN(id)) {
+        id = yield { type: "int", prompt: "Invalid input. Please enter a numeric ID: " };
+      }
+      if (findBook(id) !== -1) {
+        write("A book with ID " + id + " already exists.\n");
+      } else {
+        var title = (yield { type: "line", prompt: "Enter Title: " }) || "";
+        var author = (yield { type: "line", prompt: "Enter Author: " }) || "";
+        var genre = (yield { type: "line", prompt: "Enter Genre: " }) || "";
+        var price = yield* askPositiveFloat("Enter Price: ");
+        var qty = yield* askPositiveInt("Enter Quantity: ");
+
+        state.books[state.bookcounter] = {
+          Book_id: id,
+          Title: title,
+          Author: author,
+          genre: genre,
+          Price: price,
+          Quantity: qty
+        };
+        state.bookcounter = state.books.length;
+        saveState();
+        write("New entry made successfully.\n");
+      }
+      again = yield {
+        type: "char",
+        prompt: "Do you want to add another book? (y/n): ",
+        actions: "yn"
+      };
+      if (again === "") again = "n";
+    } while (again === "y" || again === "Y");
+  }
+
+  function* deleteBook() {
+    var again = "n";
+    do {
+      var id = yield { type: "int", prompt: "Enter the Book ID to delete: " };
+      while (isNaN(id)) {
+        id = yield { type: "int", prompt: "Invalid input. Please enter a numeric ID: " };
+      }
+      var i = findBook(id);
+      if (i === -1) {
+        write("Book does not exist.\n");
+      } else {
+        var j;
+        for (j = i; j < state.bookcounter - 1; j++) {
+          state.books[j] = state.books[j + 1];
+        }
+        state.books.pop();
+        state.bookcounter = state.books.length;
+        saveState();
+        write("Book deleted successfully.\n");
+      }
+      again = yield {
+        type: "char",
+        prompt: "Do you want to delete another book? (y/n): ",
+        actions: "yn"
+      };
+      if (again === "") again = "n";
+    } while (again === "y" || again === "Y");
+  }
+
+  function catalog() {
+    if (state.bookcounter === 0) {
+      write("The catalogue is empty.\n");
+      return;
+    }
+    write("\n--- Catalogue (" + state.bookcounter + " book(s)) ---\n");
+    for (var i = 0; i < state.bookcounter; i++) {
+      printBook(state.books[i]);
+    }
+    write("-------------------------------\n");
+  }
+
+  function* search() {
+    var id = yield { type: "int", prompt: "Enter the Book ID to search: " };
+    while (isNaN(id)) {
+      id = yield { type: "int", prompt: "Invalid input. Please enter a numeric ID: " };
+    }
+    var i = findBook(id);
+    if (i === -1) {
+      write("Book does not exist.\n");
+      return;
+    }
+    write("Book found:\n");
+    printBook(state.books[i]);
+  }
+
+  function* updateBook() {
+    var id = yield { type: "int", prompt: "Enter the Book ID to update: " };
+    while (isNaN(id)) {
+      id = yield { type: "int", prompt: "Invalid input. Please enter a numeric ID: " };
+    }
+    var i = findBook(id);
+    if (i === -1) {
+      write("Book does not exist.\n");
+      return;
+    }
+    write("What do you want to update?\n  1. Price\n  2. Quantity\n");
+    var choice = yield { type: "int", prompt: "Enter choice: ", actions: "update" };
+    while (isNaN(choice)) {
+      choice = yield { type: "int", prompt: "Invalid input. Please enter 1 or 2: ", actions: "update" };
+    }
+    if (choice === 1) {
+      state.books[i].Price = yield* askPositiveFloat("Enter new Price: ");
+    } else if (choice === 2) {
+      state.books[i].Quantity = yield* askPositiveInt("Enter new Quantity: ");
+    } else {
+      write("Invalid choice.\n");
+      return;
+    }
+    saveState();
+    write("Book updated successfully.\n");
+  }
+
+  function* sell() {
+    var id = yield { type: "int", prompt: "Enter the Book ID to sell: " };
+    while (isNaN(id)) {
+      id = yield { type: "int", prompt: "Invalid input. Please enter a numeric ID: " };
+    }
+    var i = findBook(id);
+    if (i === -1) {
+      write("Book does not exist.\n");
+      return;
+    }
+    var qty = yield { type: "int", prompt: "Enter quantity to sell: " };
+    while (isNaN(qty)) {
+      qty = yield { type: "int", prompt: "Invalid input. Please enter a numeric quantity: " };
+    }
+    if (qty <= 0) {
+      write("Invalid quantity.\n");
+      return;
+    }
+    if (qty > state.books[i].Quantity) {
+      write("Not enough stock. Available: " + state.books[i].Quantity + "\n");
+      return;
+    }
+    state.books[i].Quantity -= qty;
+    saveState();
+
+    var total = state.books[i].Price * qty;
+    write("Total price of this purchase: Rs. " + total.toFixed(2) + "\n");
+    state.totalSales += total;
+    saveState();
+  }
+
+  function cumulativeSales() {
+    write("Cumulative sales so far: Rs. " + state.totalSales.toFixed(2) + "\n");
+  }
+
+  function* resetSales() {
+    var confirm = yield {
+      type: "char",
+      prompt: "Reset the cumulative sales total? (y/n): ",
+      actions: "yn"
+    };
+    if (confirm === "y" || confirm === "Y") {
+      state.totalSales = 0;
+      saveState();
+      write("Cumulative sales reset to 0.00.\n");
+    } else {
+      write("Reset cancelled.\n");
+    }
+  }
+
+  function* program() {
+    loadState();
+    write("Bookshop Management System - running in your browser.\n");
+    write("The inventory and sales total are kept in this browser only.\n\n");
+
+    var option = 0;
+    do {
+      write(menuText());
+      option = yield { type: "int", prompt: "Enter your choice: ", actions: "menu" };
+      if (isNaN(option)) {
+        write("Invalid input. Please enter a number.\n");
+        option = 0;
+        continue;
+      }
+      switch (option) {
+        case 1: yield* addBook(); break;
+        case 2: yield* deleteBook(); break;
+        case 3: catalog(); break;
+        case 4: yield* search(); break;
+        case 5: yield* updateBook(); break;
+        case 6: yield* sell(); break;
+        case 7: cumulativeSales(); break;
+        case 8: yield* resetSales(); break;
+        case 9: write("Exiting. Goodbye!\n"); break;
+        default: write("Invalid option. Please choose 1-9.\n");
+      }
+    } while (option !== 9);
+  }
+
+  /* ------------------------------------------------------- the driver */
+
+  var gen = null;
+  var pending = null;
+  var finished = false;
+
+  function renderQuick(req) {
+    quickEl.textContent = "";
+    var a = req.actions;
+    if (!a) return;
+
+    var items = [];
+    var label = "";
+    if (a === "menu") {
+      label = "Menu:";
+      for (var i = 1; i <= 9; i++) items.push(String(i));
+    } else if (a === "yn") {
+      label = "Answer:";
+      items = ["y", "n"];
+    } else if (a === "update") {
+      label = "Choose:";
+      items = ["1", "2"];
+    }
+    if (!items.length) return;
+
+    var lbl = document.createElement("span");
+    lbl.className = "label";
+    lbl.textContent = label;
+    quickEl.appendChild(lbl);
+
+    items.forEach(function (v) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = v;
+      b.addEventListener("click", function () {
+        if (!pending) return;
+        input.value = v;
+        submit();
+      });
+      quickEl.appendChild(b);
+    });
+  }
+
+  function ask(req) {
+    return new Promise(function (resolve) {
+      renderQuick(req);
+      write(req.prompt);
+      input.value = "";
+      input.disabled = false;
+      sendBtn.disabled = false;
+      pending = { req: req, resolve: resolve };
+      input.focus();
+    });
+  }
+
+  function submit() {
+    if (!pending || finished) return;
+    var raw = input.value;
+    var req = pending.req;
+    var value;
+
+    if (req.type === "int") value = parseIntLike(raw);
+    else if (req.type === "float") value = parseFloatLike(raw);
+    else if (req.type === "char") value = parseChar(raw);
+    else value = raw;
+
+    write(raw + "\n");
+
+    var p = pending;
+    pending = null;
+    input.value = "";
+    input.disabled = true;
+    sendBtn.disabled = true;
+    quickEl.textContent = "";
+    p.resolve(value);
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    submit();
+  });
+
+  function resume(value) {
+    var r = gen.next(value);
+    if (r.done) {
+      onFinished();
+      return;
+    }
+    ask(r.value).then(resume);
+  }
+
+  function onFinished() {
+    finished = true;
+    input.disabled = true;
+    sendBtn.disabled = true;
+    quickEl.textContent = "";
+    write("\n- program ended. Data is stored in this browser. -\n");
+
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = "Run again";
+    b.addEventListener("click", start);
+    quickEl.appendChild(b);
+  }
+
+  function start() {
+    screenEl.textContent = "";
+    finished = false;
+    pending = null;
+    gen = program();
+    resume(undefined);
+  }
+
+  /* ------------------------------------------------------- side panel */
+
+  var resetArmed = false;
+  resetBtn.addEventListener("click", function () {
+    if (!resetArmed) {
+      resetArmed = true;
+      resetBtn.textContent = "Click again to confirm";
+      setTimeout(function () {
+        resetArmed = false;
+        resetBtn.textContent = "Clear saved data";
+      }, 4000);
+      return;
+    }
+    resetArmed = false;
+    resetBtn.textContent = "Clear saved data";
+    try {
+      localStorage.removeItem(STORE_KEY);
+    } catch (e) {
+      /* ignore */
+    }
+    state.books = [];
+    state.bookcounter = 0;
+    state.totalSales = 0;
+    updateStats();
+    write("[saved data cleared - starting fresh]\n");
+  });
+
+  /* ----------------------------------------------------------- tabs */
+
+  var tabButtons = Array.prototype.slice.call(document.querySelectorAll(".tabs button"));
+  var views = {
+    run: document.getElementById("view-run"),
+    source: document.getElementById("view-source")
+  };
+
+  tabButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var view = btn.getAttribute("data-view");
+      tabButtons.forEach(function (b) {
+        b.classList.toggle("active", b === btn);
+      });
+      Object.keys(views).forEach(function (k) {
+        views[k].hidden = k !== view;
+      });
+    });
+  });
+
+  /* ----------------------------------------------------------- go */
+
+  updateStats();
+  start();
+})();
+</script>
+</body>
+</html>
